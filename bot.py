@@ -2,6 +2,7 @@
 import html
 import json
 import os
+import re
 import time
 import urllib.error
 import urllib.parse
@@ -32,8 +33,18 @@ def parse_items(data):
         title = (item.findtext("title") or "").strip()
         link = (item.findtext("link") or "").strip()
         if title and link:
-            items.append((title, link, find_image(item)))
+            items.append((title, link, find_image(item), summarize(item.findtext("description"))))
     return items
+
+
+def summarize(text, limit=300):
+    """Kayn9i l wsf mn HTML w kayqssro (MyMemory kayqbl 7tta 500 byte)."""
+    text = html.unescape(re.sub(r"<[^>]+>", " ", text or ""))
+    text = " ".join(text.split())
+    if len(text.encode()) <= min(limit, 450):
+        return text
+    cut = text.encode()[:limit].decode(errors="ignore")
+    return cut.rsplit(" ", 1)[0] + "…"
 
 
 def find_image(item):
@@ -66,10 +77,17 @@ def translate(text):
         return None
 
 
-def format_message(source, title, link, arabic=None):
-    first = f"📰 <b>{html.escape(arabic)}</b>\n\n" if arabic else ""
-    return (f"{first}🇬🇧 <b>{html.escape(title)}</b>\n\n"
-            f"{html.escape(source)} | <a href=\"{html.escape(link)}\">قراءة المزيد · Read more</a>")
+def format_message(source, title, link, summary="", ar_title=None, ar_summary=None):
+    parts = []
+    if ar_title:
+        parts.append(f"📰 <b>{html.escape(ar_title)}</b>")
+        if ar_summary:
+            parts.append(html.escape(ar_summary))
+    parts.append(f"🇬🇧 <b>{html.escape(title)}</b>")
+    if summary:
+        parts.append(html.escape(summary))
+    parts.append(f"{html.escape(source)} | <a href=\"{html.escape(link)}\">قراءة المزيد · Read more</a>")
+    return "\n\n".join(parts)
 
 
 def call(token, method, payload):
@@ -100,10 +118,10 @@ def pick_new(per_source, sent, limit):
     while len(picked) < limit and any(queues.values()):
         for source, q in queues.items():
             if q and len(picked) < limit:
-                title, link, image = q.pop(0)
+                title, link, image, summary = q.pop(0)
                 if link not in seen:
                     seen.add(link)
-                    picked.append((source, title, link, image))
+                    picked.append((source, title, link, image, summary))
     return picked
 
 
@@ -120,8 +138,11 @@ def main():
         except Exception as e:  # ila tah masdar wa7ed, lokhrin kaykmlo
             print(f"Mochkil f {source}: {e}")
 
-    for source, title, link, image in pick_new(per_source, set(sent), MAX_PER_RUN):
-        send(token, chat_id, format_message(source, title, link, translate(title)), image)
+    for source, title, link, image, summary in pick_new(per_source, set(sent), MAX_PER_RUN):
+        ar_title = translate(title)
+        ar_summary = translate(summary) if summary and ar_title else None
+        text = format_message(source, title, link, summary, ar_title, ar_summary)
+        send(token, chat_id, text, image)
         sent.append(link)
         SENT_FILE.write_text(json.dumps(sent[-1000:], ensure_ascii=False))
         time.sleep(3)  # bach Telegram mayblokich
