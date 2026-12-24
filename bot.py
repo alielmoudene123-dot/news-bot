@@ -17,7 +17,7 @@ FEEDS = {
     "MIT Technology Review": "https://www.technologyreview.com/feed/",
     "Ars Technica": "https://feeds.arstechnica.com/arstechnica/index",
 }
-MAX_PER_RUN = 5  # ch7al mn khbar f kol merra
+MAX_PER_RUN = 2  # ch7al mn khbar f kol merra
 SENT_FILE = Path(__file__).with_name("sent.json")
 
 
