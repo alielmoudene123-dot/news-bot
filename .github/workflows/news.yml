@@ -1,7 +1,7 @@
 name: news-bot
 on:
   schedule:
-    - cron: "7,37 * * * *"   # kol 30 d9i9a
+    - cron: "*/10 * * * *"   # kol 10 d9ay9
   workflow_dispatch:
 permissions:
   contents: write
