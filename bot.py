@@ -2,6 +2,7 @@
 import html
 import json
 import os
+import random
 import re
 import time
 import urllib.error
@@ -16,6 +17,12 @@ FEEDS = {
     "BBC Technology": "https://feeds.bbci.co.uk/news/technology/rss.xml",
     "MIT Technology Review": "https://www.technologyreview.com/feed/",
     "Ars Technica": "https://feeds.arstechnica.com/arstechnica/index",
+    # Hackers w l amn l ma3loumati
+    "The Hacker News": "https://feeds.feedburner.com/TheHackersNews",
+    "BleepingComputer": "https://www.bleepingcomputer.com/feed/",
+    # Siyassa w akhbar l 3alam
+    "BBC World": "https://feeds.bbci.co.uk/news/world/rss.xml",
+    "Al Jazeera": "https://www.aljazeera.com/xml/rss/all.xml",
 }
 MAX_PER_RUN = 2  # ch7al mn khbar f kol merra
 SENT_FILE = Path(__file__).with_name("sent.json")
@@ -115,8 +122,10 @@ def pick_new(per_source, sent, limit):
     """Khbar mn kol masdar b nouba, bla tikrar."""
     queues = {s: [i for i in items if i[1] not in sent] for s, items in per_source.items()}
     picked, seen = [], set()
+    order = list(queues.items())
+    random.shuffle(order)  # bach kol masdar tkoun 3ndo forssa
     while len(picked) < limit and any(queues.values()):
-        for source, q in queues.items():
+        for source, q in order:
             if q and len(picked) < limit:
                 title, link, image, summary = q.pop(0)
                 if link not in seen:
